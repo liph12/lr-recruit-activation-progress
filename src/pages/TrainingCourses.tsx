@@ -5,9 +5,7 @@ import {
   LockRounded,
   PlayArrowRounded,
   ArrowForwardRounded,
-  UploadFileRounded,
   EmojiEventsRounded,
-  DownloadRounded,
 } from "@mui/icons-material";
 import { useAppProvider } from "../providers/AppProvider";
 import { useEffect, useState, useRef } from "react";
@@ -31,21 +29,12 @@ const shimmerLine = keyframes`
   from { width: 0; opacity: 0; }
   to   { width: 64px; opacity: 1; }
 `;
-const softPulse = keyframes`
-  0%, 100% { box-shadow: 0 0 0 0 rgba(25,118,210,0.4); }
-  50%       { box-shadow: 0 0 0 8px rgba(25,118,210,0); }
-`;
-const spin = keyframes`
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-`;
 
 const OUTFIT = "'Outfit', sans-serif";
 
 interface ExternalUser {
   id: number;
   email: string;
-  requiresEndorsement: boolean;
 }
 
 export default function TrainingCourses() {
@@ -55,11 +44,7 @@ export default function TrainingCourses() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loadingCourses, setLoading] = useState(false);
   const [externalUser, setExternalUser] = useState<ExternalUser | null>(null);
-  const [endorsement, setEndorsement] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploaded, setUploaded] = useState(false);
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
-  const [dragOver, setDragOver] = useState(false);
   const [messageSeen, setMessageSeen] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -173,41 +158,6 @@ export default function TrainingCourses() {
     };
   }, []);
 
-  const handleChangeFile = (e: React.ChangeEvent<HTMLInputElement>) =>
-    setEndorsement(e.target.files ? e.target.files[0] : null);
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
-    const f = e.dataTransfer.files?.[0];
-    if (f) setEndorsement(f);
-  };
-
-  const handleUpload = async () => {
-    if (!endorsement) return;
-    try {
-      setUploading(true);
-      const fd = new FormData();
-      fd.append("endorsementLetter", endorsement);
-      const res = await axios.post(
-        `/integration/agent/${externalUser?.id}/reupload-endorsement`,
-        fd,
-        { headers: { "Content-Type": "multipart/form-data" } },
-      );
-      const { member } = res.data;
-      setExternalUser((prev) =>
-        prev
-          ? { ...prev, requiresEndorsement: member?.endorsement === null }
-          : prev,
-      );
-      setUploaded(true);
-    } catch {
-      // to do
-    } finally {
-      setUploading(false);
-    }
-  };
-
   useEffect(() => {
     const resolve = async () => {
       try {
@@ -229,7 +179,6 @@ export default function TrainingCourses() {
         setExternalUser({
           id: data.member.id,
           email: data.member.emailaddress,
-          requiresEndorsement: data.requires_endorsement,
         });
       } catch {
         /* to do */
@@ -239,7 +188,7 @@ export default function TrainingCourses() {
   }, []);
 
   useEffect(() => {
-    if (!externalUser || externalUser.requiresEndorsement) return;
+    if (!externalUser) return;
     const fetch = async () => {
       try {
         setLoading(true);
@@ -554,212 +503,14 @@ export default function TrainingCourses() {
                   maxWidth: 520,
                 }}
               >
-                {externalUser.requiresEndorsement
-                  ? "Please upload your endorsement letter to unlock your training modules."
-                  : "Complete all 12 training modules required to finish your requirements as a Filipino Homes agent."}
+                Complete all 12 training modules required to finish your requirements as a Filipino Homes agent.
               </Typography>
-              <a
-                href="https://realestatetraining.ph/Agent's%20Endorsement%20Letter.pdf"
-                target="_blank"
-              >
-                <StyledButton
-                  startIcon={<DownloadRounded />}
-                  variant="contained"
-                  sx={{ mt: 2 }}
-                >
-                  Download Endorsement Letter Here
-                </StyledButton>
-              </a>
             </Grid>
 
             {/* Right — progress removed per request */}
           </Grid>
         </Box>
 
-        {/* ── Endorsement upload ── */}
-        {externalUser.requiresEndorsement ? (
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-            }}
-          >
-            <Box
-              sx={{
-                maxWidth: 700,
-                animation: `${fadeInUp} 0.65s ease 0.1s both`,
-              }}
-            >
-              {/* Drop zone */}
-              <Box
-                component="label"
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOver(true);
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={handleDrop}
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 1.5,
-                  p: 4,
-                  mb: 2.5,
-                  borderRadius: "16px",
-                  cursor: "pointer",
-                  border: "1.5px dashed",
-                  borderColor: dragOver
-                    ? "rgba(126,184,255,0.7)"
-                    : endorsement
-                      ? "rgba(76,175,80,0.45)"
-                      : "rgba(255,255,255,0.14)",
-                  background: dragOver
-                    ? "rgba(126,184,255,0.06)"
-                    : endorsement
-                      ? "rgba(76,175,80,0.05)"
-                      : "rgba(255,255,255,0.03)",
-                  backdropFilter: "blur(8px)",
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    borderColor: "rgba(126,184,255,0.5)",
-                    background: "rgba(255,255,255,0.05)",
-                  },
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: "50%",
-                    background: endorsement
-                      ? "rgba(76,175,80,0.12)"
-                      : "rgba(255,255,255,0.06)",
-                    border: "1px solid",
-                    borderColor: endorsement
-                      ? "rgba(76,175,80,0.35)"
-                      : "rgba(255,255,255,0.10)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {endorsement ? (
-                    <CheckCircleRounded
-                      sx={{ fontSize: 26, color: "#66bb6a" }}
-                    />
-                  ) : (
-                    <UploadFileRounded
-                      sx={{ fontSize: 26, color: "rgba(255,255,255,0.35)" }}
-                    />
-                  )}
-                </Box>
-                <Typography
-                  sx={{
-                    fontWeight: 700,
-                    color: "#ffffff",
-                    fontSize: "0.92rem",
-                    fontFamily: OUTFIT,
-                  }}
-                >
-                  {endorsement
-                    ? endorsement.name
-                    : "Drop your endorsement letter here"}
-                </Typography>
-                <Typography
-                  sx={{
-                    fontSize: "0.75rem",
-                    color: "rgba(255,255,255,0.38)",
-                    fontFamily: OUTFIT,
-                  }}
-                >
-                  JPG, PNG, PDF · max 5MB
-                </Typography>
-                <input
-                  type="file"
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onChange={handleChangeFile}
-                  style={{ display: "none" }}
-                />
-              </Box>
-
-              {/* Upload button */}
-              <Box
-                onClick={endorsement && !uploading ? handleUpload : undefined}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 1.2,
-                  py: 1.6,
-                  px: 3,
-                  borderRadius: "14px",
-                  cursor: endorsement && !uploading ? "pointer" : "not-allowed",
-                  userSelect: "none",
-                  background: uploaded
-                    ? "rgba(76,175,80,0.2)"
-                    : endorsement
-                      ? "linear-gradient(135deg,#1e88e5 0%,#0d47a1 100%)"
-                      : "rgba(255,255,255,0.05)",
-                  border: "1px solid",
-                  borderColor: uploaded
-                    ? "rgba(76,175,80,0.45)"
-                    : endorsement
-                      ? "rgba(100,180,255,0.35)"
-                      : "rgba(255,255,255,0.08)",
-                  opacity: !endorsement && !uploaded ? 0.5 : 1,
-                  animation:
-                    endorsement && !uploading && !uploaded
-                      ? `${softPulse} 3s ease-in-out infinite`
-                      : "none",
-                  transition: "all 0.3s ease",
-                  "&:hover":
-                    endorsement && !uploading
-                      ? {
-                          transform: "translateY(-2px)",
-                          boxShadow: "0 10px 36px rgba(25,118,210,0.45)",
-                        }
-                      : {},
-                }}
-              >
-                {uploading ? (
-                  <Box
-                    sx={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: "50%",
-                      border: "2.5px solid rgba(255,255,255,0.2)",
-                      borderTopColor: "#fff",
-                      animation: `${spin} 0.7s linear infinite`,
-                    }}
-                  />
-                ) : uploaded ? (
-                  <CheckCircleRounded sx={{ fontSize: 20, color: "#66bb6a" }} />
-                ) : (
-                  <UploadFileRounded sx={{ fontSize: 20, color: "#ffffff" }} />
-                )}
-                <Typography
-                  sx={{
-                    fontWeight: 800,
-                    fontSize: "0.88rem",
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                    color: uploaded ? "#66bb6a" : "#ffffff",
-                    fontFamily: OUTFIT,
-                  }}
-                >
-                  {uploading
-                    ? "Uploading…"
-                    : uploaded
-                      ? "Uploaded!"
-                      : "Upload Endorsement"}
-                </Typography>
-              </Box>
-            </Box>
-          </Box>
-        ) : (
-          // ── Course cards grid ──
           <Grid
             container
             spacing={{ xs: 2, sm: 2, md: 2.5 }}
@@ -1035,7 +786,6 @@ export default function TrainingCourses() {
               );
             })}
           </Grid>
-        )}
       </Container>
     </Box>
   );
