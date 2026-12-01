@@ -60,6 +60,30 @@ export default function TrainingCourses() {
   const [uploaded, setUploaded] = useState(false);
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [messageSeen, setMessageSeen] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const proceedToFire = () => setMessageSeen(true);
+
+  // Clear the old "seen" flag from earlier testing, and autoplay the video.
+  // Browsers block unmuted autoplay, so fall back to muted if that happens.
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("fire-president-message-seen");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (messageSeen) return;
+    const v = videoRef.current;
+    if (!v) return;
+    v.play().catch(() => {
+      v.muted = true;
+      v.play().catch(() => {});
+    });
+  }, [messageSeen]);
 
   // ── Live canvas background ─────────────────────────────────────────────
   useEffect(() => {
@@ -168,13 +192,13 @@ export default function TrainingCourses() {
       const res = await axios.post(
         `/integration/agent/${externalUser?.id}/reupload-endorsement`,
         fd,
-        { headers: { "Content-Type": "multipart/form-data" } }
+        { headers: { "Content-Type": "multipart/form-data" } },
       );
       const { member } = res.data;
       setExternalUser((prev) =>
         prev
           ? { ...prev, requiresEndorsement: member?.endorsement === null }
-          : prev
+          : prev,
       );
       setUploaded(true);
     } catch {
@@ -199,7 +223,7 @@ export default function TrainingCourses() {
                 : `https://leuteriorealty.com/memberfiles/${user?.agent_id}/${user?.photo}`,
             invitedBy: user?.sponsor.name,
           },
-          { headers: { "Content-Type": "application/json" } }
+          { headers: { "Content-Type": "application/json" } },
         );
         const data = res.data;
         setExternalUser({
@@ -220,7 +244,7 @@ export default function TrainingCourses() {
       try {
         setLoading(true);
         const res = await axios.get(
-          `/integration/agent/current-courses?email=${externalUser.email}`
+          `/integration/agent/current-courses?email=${externalUser.email}`,
         );
         const { data } = res.data;
         const tmp: Course[] = data;
@@ -241,25 +265,7 @@ export default function TrainingCourses() {
           status: "pending",
         });
 
-        let certCount = tmp.filter((c) => c.scores.length > 0).length;
-        let index = certCount + 1;
-        setCourses(
-          tmp.map((c, k) => ({
-            ...c,
-            status:
-              certCount > 0
-                ? index === c.id
-                  ? "next"
-                  : certCount === c.id
-                  ? "done"
-                  : certCount < c.id
-                  ? "pending"
-                  : "done"
-                : certCount === k
-                ? "next"
-                : "pending",
-          }))
-        );
+        setCourses(tmp);
       } catch {
         /* to do */
       } finally {
@@ -268,6 +274,137 @@ export default function TrainingCourses() {
     };
     fetch();
   }, [externalUser]);
+
+  if (!messageSeen)
+    return (
+      <Box
+        sx={{
+          height: "100vh",
+          overflow: "hidden",
+          background:
+            "radial-gradient(ellipse at top, #0d2a5c 0%, #071020 60%)",
+          fontFamily: OUTFIT,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          px: { xs: 2, md: 4 },
+          py: { xs: 2, md: 3 },
+        }}
+      >
+        <Box
+          sx={{
+            width: "100%",
+            maxWidth: 1000,
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            animation: `${fadeInUp} 0.6s ease both`,
+          }}
+        >
+          <Typography
+            sx={{
+              fontSize: { xs: "1.6rem", md: "2.4rem" },
+              fontWeight: 900,
+              lineHeight: 1.1,
+              letterSpacing: "-0.03em",
+              color: "#ffffff",
+              textAlign: "center",
+              fontFamily: OUTFIT,
+            }}
+          >
+            Welcome to{" "}
+            <Box
+              component="span"
+              sx={{
+                backgroundImage:
+                  "linear-gradient(90deg,#7eb8ff,#ffffff 50%,#f0d98a)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+              }}
+            >
+              FIRE
+            </Box>
+          </Typography>
+
+          <Box
+            sx={{
+              height: "2px",
+              width: 64,
+              my: { xs: 1.2, md: 1.8 },
+              background: "linear-gradient(90deg,#c9a84c,#f0d98a)",
+            }}
+          />
+
+          <Typography
+            sx={{
+              fontSize: { xs: "0.9rem", md: "1.1rem" },
+              color: "rgba(255,255,255,0.7)",
+              textAlign: "center",
+              maxWidth: 640,
+              mb: { xs: 1.5, md: 2.5 },
+              fontFamily: OUTFIT,
+            }}
+          >
+            Before you begin your training, take a few minutes to hear a
+            message from Boss Anthony Leuterio, President and CEO of
+            Filipino Homes. Watch the video below, then continue to your modules.
+          </Typography>
+
+          {/* Video — height is capped so the button always stays in view */}
+          <Box
+            sx={{
+              borderRadius: "20px",
+              overflow: "hidden",
+              border: "1px solid rgba(126,184,255,0.25)",
+              background: "#000",
+              boxShadow: "0 24px 70px rgba(0,0,0,0.55)",
+              lineHeight: 0,
+              maxWidth: "100%",
+              minHeight: 0,
+            }}
+          >
+            <video
+              ref={videoRef}
+              src="/videos/FIRE PKS President Message.mp4"
+              controls
+              autoPlay
+              playsInline
+              controlsList="nodownload"
+              style={{
+                display: "block",
+                maxWidth: "100%",
+                maxHeight: "calc(100vh - 290px)",
+                width: "auto",
+                margin: "0 auto",
+              }}
+            />
+          </Box>
+
+          <StyledButton
+            variant="contained"
+            size="large"
+            endIcon={
+              <ArrowForwardRounded sx={{ fontSize: "2rem !important" }} />
+            }
+            onClick={proceedToFire}
+            sx={{
+              mt: { xs: 2, md: 3 },
+              flexShrink: 0,
+              px: { xs: 5, md: 8 },
+              py: { xs: 1.4, md: 1.8 },
+              fontSize: { xs: "1.1rem", md: "1.4rem" },
+              fontWeight: 800,
+              borderRadius: "16px",
+              width: { xs: "100%", sm: "auto" },
+            }}
+          >
+            Proceed to FIRE
+          </StyledButton>
+        </Box>
+      </Box>
+    );
 
   if (!externalUser) return <PageLoader title="getting data ready" />;
   if (loadingCourses) return <PageLoader title="preparing modules" />;
@@ -476,13 +613,13 @@ export default function TrainingCourses() {
                   borderColor: dragOver
                     ? "rgba(126,184,255,0.7)"
                     : endorsement
-                    ? "rgba(76,175,80,0.45)"
-                    : "rgba(255,255,255,0.14)",
+                      ? "rgba(76,175,80,0.45)"
+                      : "rgba(255,255,255,0.14)",
                   background: dragOver
                     ? "rgba(126,184,255,0.06)"
                     : endorsement
-                    ? "rgba(76,175,80,0.05)"
-                    : "rgba(255,255,255,0.03)",
+                      ? "rgba(76,175,80,0.05)"
+                      : "rgba(255,255,255,0.03)",
                   backdropFilter: "blur(8px)",
                   transition: "all 0.3s ease",
                   "&:hover": {
@@ -563,14 +700,14 @@ export default function TrainingCourses() {
                   background: uploaded
                     ? "rgba(76,175,80,0.2)"
                     : endorsement
-                    ? "linear-gradient(135deg,#1e88e5 0%,#0d47a1 100%)"
-                    : "rgba(255,255,255,0.05)",
+                      ? "linear-gradient(135deg,#1e88e5 0%,#0d47a1 100%)"
+                      : "rgba(255,255,255,0.05)",
                   border: "1px solid",
                   borderColor: uploaded
                     ? "rgba(76,175,80,0.45)"
                     : endorsement
-                    ? "rgba(100,180,255,0.35)"
-                    : "rgba(255,255,255,0.08)",
+                      ? "rgba(100,180,255,0.35)"
+                      : "rgba(255,255,255,0.08)",
                   opacity: !endorsement && !uploaded ? 0.5 : 1,
                   animation:
                     endorsement && !uploading && !uploaded
@@ -615,8 +752,8 @@ export default function TrainingCourses() {
                   {uploading
                     ? "Uploading…"
                     : uploaded
-                    ? "Uploaded!"
-                    : "Upload Endorsement"}
+                      ? "Uploaded!"
+                      : "Upload Endorsement"}
                 </Typography>
               </Box>
             </Box>
@@ -630,15 +767,14 @@ export default function TrainingCourses() {
           >
             {courses.map((c, k) => {
               const isLocked = false;
-              const isDone = c.status === "done";
-              const isNext = c.status === "next";
+              const isDone = c.scores.length > 0;
               const isHovered = hoveredCard === k;
               const isRent = c.id === 12;
               const trainingPath = isRent
                 ? "/welcome/fire/training/rent"
                 : isLocked
-                ? undefined
-                : `/welcome/fire/training/${c.id}`;
+                  ? undefined
+                  : `/welcome/fire/training/${c.id}`;
 
               return (
                 <Grid
@@ -673,7 +809,7 @@ export default function TrainingCourses() {
                       transition: "all 0.3s cubic-bezier(0.34,1.56,0.64,1)",
                       textDecoration: "none",
                       animation: `${fadeInUp} 0.5s ease ${(k * 0.05).toFixed(
-                        2
+                        2,
                       )}s both`,
                     }}
                   >
@@ -684,8 +820,6 @@ export default function TrainingCourses() {
                         flexShrink: 0,
                         background: isDone
                           ? "linear-gradient(90deg,#4caf50,#81c784)"
-                          : isNext
-                          ? "linear-gradient(90deg,#1e88e5,#7eb8ff)"
                           : "rgba(255,255,255,0.06)",
                       }}
                     />
@@ -822,20 +956,20 @@ export default function TrainingCourses() {
                           background: isLocked
                             ? "rgba(255,255,255,0.04)"
                             : isDone
-                            ? isHovered
-                              ? "rgba(76,175,80,0.2)"
-                              : "rgba(76,175,80,0.1)"
-                            : isHovered
-                            ? "linear-gradient(135deg,#1e88e5,#0d47a1)"
-                            : "rgba(255,255,255,0.08)",
+                              ? isHovered
+                                ? "rgba(76,175,80,0.2)"
+                                : "rgba(76,175,80,0.1)"
+                              : isHovered
+                                ? "linear-gradient(135deg,#1e88e5,#0d47a1)"
+                                : "rgba(255,255,255,0.08)",
                           border: "1px solid",
                           borderColor: isLocked
                             ? "rgba(255,255,255,0.06)"
                             : isDone
-                            ? "rgba(76,175,80,0.3)"
-                            : isHovered
-                            ? "rgba(126,184,255,0.5)"
-                            : "rgba(255,255,255,0.12)",
+                              ? "rgba(76,175,80,0.3)"
+                              : isHovered
+                                ? "rgba(126,184,255,0.5)"
+                                : "rgba(255,255,255,0.12)",
                           boxShadow:
                             isHovered && !isLocked
                               ? isDone
@@ -869,8 +1003,8 @@ export default function TrainingCourses() {
                             color: isLocked
                               ? "rgba(255,255,255,0.2)"
                               : isDone
-                              ? "#66bb6a"
-                              : "#ffffff",
+                                ? "#66bb6a"
+                                : "#ffffff",
                             letterSpacing: "0.08em",
                             textTransform: "uppercase",
                             fontFamily: OUTFIT,
@@ -879,8 +1013,8 @@ export default function TrainingCourses() {
                           {isLocked
                             ? "Locked"
                             : isDone
-                            ? "Review"
-                            : "Take Course"}
+                              ? "Review"
+                              : "Take Course"}
                         </Typography>
                         {!isLocked && (
                           <ArrowForwardRounded

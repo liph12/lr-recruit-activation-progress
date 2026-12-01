@@ -37,12 +37,35 @@ export default function DownloadFIRECertButton({
   const [state, setState] = useState<State>("idle");
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  function getCurrentDate() {
+    const today = new Date();
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    const month = months[today.getMonth()];
+    const day = today.getDate().toString().padStart(2, "0");
+    const year = today.getFullYear();
+    return month + " " + day + ", " + year;
+  }
+
   const handleDownload = async () => {
     if (state === "loading") return;
     setState("loading");
 
     try {
       const img = new Image();
+      const currentDate = getCurrentDate();
       img.crossOrigin = "anonymous";
 
       await new Promise<void>((resolve, reject) => {
@@ -63,6 +86,12 @@ export default function DownloadFIRECertButton({
       ctx.fillStyle = "#1a3a6b";
       ctx.textAlign = "center";
       ctx.fillText(userName, canvas.width / 2, yCoordinate);
+
+      if (moduleId !== 12) {
+        ctx.font = "23px Arial";
+        ctx.fillStyle = "#000";
+        ctx.fillText(currentDate, 660, 589);
+      }
 
       const link = document.createElement("a");
       link.download = `FIRE-Certificate-Module${moduleId}-${userName.replace(/\s+/g, "-")}.png`;

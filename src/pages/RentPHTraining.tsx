@@ -43,10 +43,6 @@ const TRAINING_VIDEOS = [
     title: "CREATING RENTAL OPPORTUNITIES AMIDST COVID19",
     video: "https://www.youtube.com/embed/FPTwL4WOQ-o?si=CVgl4ycqD3vtl9TL",
   },
-  // {
-  //   title: "PROPERTY RENTAL MANAGEMENT",
-  //   video: "https://realestatetraining.ph/video/eduardoManahan.mp4",
-  // },
   {
     title: "RENT MANAGER OPPORTUNITY",
     video: "https://realestatetraining.ph/video/eduardoManahan.mp4",
@@ -245,12 +241,12 @@ export default function RentPHTraining() {
       question: string;
       choice: string;
       correct: boolean;
-    }>
+    }>,
   ): ExamResultType[] => {
     return data.map((result) => {
       // Find the matching question object using either id or question text
       const matchedQuestion = examQ.find(
-        (q) => q.id === result.id || q.question === result.question
+        (q) => q.id === result.id || q.question === result.question,
       );
 
       // Convert the choice description back to its letter value (A/B/C/D)
@@ -275,12 +271,12 @@ export default function RentPHTraining() {
    */
   const handleExamSubmit = async (
     answers: AnswerSubmit[],
-    createResults: (results: ExamResultType[]) => void
+    createResults: (results: ExamResultType[]) => void,
   ) => {
     // Build the payload the API expects: { id, question (text), choice (text) }
     const payload = answers.map((answer) => {
       const matchedQuestion = examQ.find(
-        (q) => q.question_number === answer.question
+        (q) => q.question_number === answer.question,
       );
       const choiceDescription =
         matchedQuestion?.choices.find((c) => c.value === answer.answer)
@@ -297,7 +293,7 @@ export default function RentPHTraining() {
       const response = await axios.post(
         "/integration/agent/submit-rent-exam",
         { answers: payload, email: user?.email },
-        { headers: { "Content-Type": "application/json" } }
+        { headers: { "Content-Type": "application/json" } },
       );
 
       const data = response.data as Array<{
@@ -458,7 +454,7 @@ export default function RentPHTraining() {
         gradient.addColorStop(0, `rgba(${r},${g},${b},${peakOpacity})`);
         gradient.addColorStop(
           0.45,
-          `rgba(${r},${g},${b},${peakOpacity * 0.35})`
+          `rgba(${r},${g},${b},${peakOpacity * 0.35})`,
         );
         gradient.addColorStop(1, `rgba(${r},${g},${b},0)`);
 
